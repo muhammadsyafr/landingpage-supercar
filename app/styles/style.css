@@ -1,0 +1,870 @@
+/* ─────────────────────────────────────────────────────────────────
+   Superio — stage 1 styles
+   Palette: assumed until the brief's [hex] slots are filled.
+     --bg      #0B0D12  tinted charcoal ground (gradient wash + grid pattern)
+     --primary #F4F2EE  primary / type
+     --accent  #C1272D  sanguine accent — the ONLY accent on the page
+                        (3D paint + rim light use the deeper #A81C1C)
+   Type: bold display sans, tracking -0.02em on headlines.
+   ───────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Ground is a tinted charcoal, not black: #0b0d12 base with a sanguine wash
+     top-right and a cool slate wash bottom-left (--page-wash), over a fine
+     technical grid (--page-grid). Film grain sits on top as .grain. */
+  --bg: #0b0d12;
+  --bg-2: #14171f;
+  --bg-tint: #1b0f14;   /* sanguine-leaning charcoal for the warm corner */
+  --bg-soft: #12151c;
+  --primary: #f4f2ee;
+  --muted: #8f949c;
+  --accent: #c1272d;   /* sanguine. UI tone is lifted from the paint's
+                          #a81c1c so 0.7rem caps still pass contrast on the
+                          dark ground. Never reassigned at runtime. */
+  --line: rgba(244, 242, 238, 0.12);
+
+  /* Soft mesh gradient — three overlapping washes, no hard stops. */
+  --page-wash:
+    radial-gradient(120% 90% at 88% 6%, rgba(193, 39, 45, 0.24), transparent 58%),
+    radial-gradient(90% 70% at 8% 22%, rgba(64, 82, 122, 0.16), transparent 62%),
+    radial-gradient(150% 130% at 50% 122%, rgba(27, 15, 20, 0.72), transparent 62%),
+    linear-gradient(178deg, var(--bg-2) 0%, var(--bg) 52%, #0a0c11 100%);
+
+  /* 44px technical grid, hairlines only — reads as texture, not as a table. */
+  --page-grid:
+    repeating-linear-gradient(90deg, rgba(244, 242, 238, 0.035) 0 1px, transparent 1px 44px),
+    repeating-linear-gradient(0deg, rgba(244, 242, 238, 0.025) 0 1px, transparent 1px 44px);
+
+  /* scroll progress 0→1, still published by ScrollTrigger for any future UI
+     (the bottom-right ring/bar that consumed it was removed by request) */
+  --p: 0;
+  --pad: clamp(1.25rem, 4vw, 3.5rem);
+  /* Anton carries every headline; Inter carries prose, labels and numbers. */
+  --font-display: Anton, "Arial Narrow", Impact, system-ui, sans-serif;
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+
+body {
+  /* Grid over wash over base colour. `fixed` attachment keeps the pattern
+     locked to the viewport, so it lines up seamlessly with the opaque
+     `.solid` sections that repeat the same stack further down the page. */
+  background-color: var(--bg);
+  background-image: var(--page-grid), var(--page-wash);
+  background-attachment: fixed;
+  color: var(--primary);
+  font-family: var(--font);
+  font-size: clamp(0.95rem, 0.55vw + 0.8rem, 1.05rem);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Film grain: one fixed SVG-noise layer above the 3D stage but below the copy,
+   so car and background share the same texture instead of looking composited. */
+.grain {
+  position: fixed; inset: 0; z-index: 3; pointer-events: none;
+  opacity: 0.05; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+a { color: inherit; text-decoration: none; }
+
+/* ── sticky 3D stage ─────────────────────────────────────────────── */
+#stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 1;
+  cursor: grab;
+  touch-action: pan-y;          /* keep vertical scroll on touch, allow x-drag */
+}
+#stage.is-grabbing { cursor: grabbing; }
+
+.stage-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 80% at 50% 45%, transparent 42%, rgba(6, 7, 10, 0.6) 100%),
+    linear-gradient(to bottom, rgba(6, 7, 10, 0.45), transparent 24%, transparent 74%, rgba(6, 7, 10, 0.68));
+}
+
+/* ── preloader ───────────────────────────────────────────────────── */
+#preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background-color: var(--bg);
+  background-image: var(--page-grid), var(--page-wash);
+  background-attachment: fixed;
+  display: grid;
+  place-items: center;
+}
+.pre__inner { width: min(420px, 78vw); text-align: left; }
+.pre__label {
+  font-size: 0.7rem; letter-spacing: 0.34em; text-transform: uppercase; color: var(--muted);
+}
+.pre__count {
+  font-family: var(--font-display);
+  display: flex; align-items: baseline; gap: 0.2rem;
+  font-size: clamp(3.5rem, 12vw, 6rem); font-weight: 800; letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums; line-height: 1;
+  margin: 0.6rem 0 1.1rem;
+}
+.pre__count i { font-size: 0.28em; font-style: normal; color: var(--accent); }
+.pre__track { height: 2px; background: var(--line); overflow: hidden; }
+#preloader-bar {
+  display: block; height: 100%; background: var(--accent);
+  transform: scaleX(0); transform-origin: left center;
+}
+.pre__hint {
+  display: block; margin-top: 0.9rem;
+  font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
+}
+
+/* ── nav ─────────────────────────────────────────────────────────── */
+/* Transparent over the hero, frosted once scrolled (.is-stuck), slides out of
+   the way scrolling down (.is-hidden). No mix-blend-mode: it muddied the links
+   wherever the car passed behind them. */
+.nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: clamp(0.85rem, 2vw, 1.35rem) var(--pad);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              background 0.4s, backdrop-filter 0.4s, border-color 0.4s;
+  border-bottom: 1px solid transparent;
+}
+.nav.is-stuck {
+  background: rgba(11, 13, 18, 0.74);
+  backdrop-filter: blur(14px) saturate(120%);
+  border-bottom-color: var(--line);
+}
+.nav.is-hidden { transform: translateY(-102%); }
+
+.nav__brand {
+  font-family: var(--font-display); font-size: 1.15rem; letter-spacing: 0.01em;
+  text-transform: uppercase;
+  display: inline-flex; align-items: flex-start; gap: 0.15em;
+}
+.nav__brand i {
+  font-style: normal; font-size: 0.58em; color: var(--accent); line-height: 1.2;
+}
+
+.nav__panel { display: flex; align-items: center; gap: clamp(0.9rem, 2vw, 2rem); }
+.nav__panel a {
+  position: relative; display: inline-flex; align-items: baseline;
+  font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); padding-bottom: 0.25rem;
+  transition: color 0.3s;
+}
+.nav__panel a::after {
+  content: ""; position: absolute; inset: auto 0 0 0; height: 1px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav__panel a:hover { color: var(--primary); }
+.nav__panel a:hover::after,
+.nav__panel a[aria-current="true"]::after { transform: scaleX(1); }
+.nav__panel a[aria-current="true"] { color: var(--primary); }
+
+/* burger — mobile only */
+.burger {
+  display: none; width: 2.4rem; height: 2.4rem; border: 1px solid var(--line);
+  border-radius: 999px; background: transparent; cursor: pointer;
+  position: relative;
+}
+.burger i {
+  position: absolute; left: 50%; width: 0.9rem; height: 1px; background: var(--primary);
+  transform: translateX(-50%); transition: transform 0.4s, opacity 0.3s;
+}
+.burger i:first-of-type { top: 44%; }
+.burger i:last-of-type { top: 56%; }
+.nav.is-open .burger i:first-of-type { transform: translateX(-50%) translateY(2px) rotate(45deg); }
+.nav.is-open .burger i:last-of-type { transform: translateX(-50%) translateY(-2px) rotate(-45deg); }
+
+@media (max-width: 860px) {
+  .burger { display: block; }
+  .nav__panel {
+    position: fixed; inset: 0 0 auto 0; z-index: -1;
+    flex-direction: column; align-items: flex-start; gap: 0.4rem;
+    padding: 5.5rem var(--pad) 2rem;
+    background: rgba(11, 13, 18, 0.96);
+    backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--line);
+    transform: translateY(-101%);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav.is-open .nav__panel { transform: translateY(0); }
+  .nav__panel a { font-size: 1.05rem; letter-spacing: 0.04em; padding: 0.55rem 0; }
+  .nav .btn--sm { display: none; }
+}
+body.has-nav-open { overflow: hidden; }
+
+/* ── buttons ─────────────────────────────────────────────────────── */
+.btn {
+  --h: 3rem;
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  height: var(--h); padding: 0 1.6rem; border-radius: 999px;
+  border: 1px solid var(--line); background: rgba(244, 242, 238, 0.04);
+  backdrop-filter: blur(10px);
+  font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600;
+  overflow: hidden; will-change: transform;
+  transition: border-color 0.4s, color 0.4s;
+}
+.btn::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: var(--accent); transform: translateY(101%);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn:hover { border-color: var(--accent); }
+.btn:hover::before { transform: translateY(0); }
+.btn > span { position: relative; z-index: 1; }
+.btn--sm { --h: 2.4rem; padding: 0 1.1rem; font-size: 0.68rem; }
+
+.link {
+  font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 0.2rem;
+}
+.link:hover { color: var(--primary); border-color: var(--accent); }
+
+/* ── shared text bits ────────────────────────────────────────────── */
+.eyebrow {
+  font-size: 0.72rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--accent);
+}
+.split__o { display: inline-block; overflow: hidden; vertical-align: bottom; }
+.split__i { display: inline-block; will-change: transform; }
+
+/* ── hero ────────────────────────────────────────────────────────── */
+/* Sections float above the canvas; only interactive bits capture the pointer
+   so drag-to-rotate keeps working through the copy. */
+main { position: relative; z-index: 10; pointer-events: none; }
+main a, main button, main input, main form, main label, main video, main select,
+main .solid, main .faq__item { pointer-events: auto; }
+
+/* Centred poster: type block top, the car's own clear band in the middle,
+   CTA + spec strip at the bottom. Row 2 is empty on purpose and `js/scene.js`
+   `region()` fits the car to exactly that band, so nothing ever overlaps. */
+.hero {
+  min-height: 100vh; min-height: 100dvh;
+  padding: max(4.6rem, calc(var(--pad) * 2.1)) var(--pad) clamp(1.1rem, 2.4vh, 1.7rem);
+  display: grid; grid-template-rows: auto 1fr auto;
+  justify-items: center; text-align: center; gap: 0.9rem;
+}
+.hero__head { display: grid; justify-items: center; gap: 0.45rem; max-width: 92vw; }
+.hero__title {
+  font-family: var(--font-display); text-transform: uppercase;
+  /* Anton is condensed, so it reads larger than a grotesk at the same size —
+     held modest so the type band stays clear of the car's field. */
+  font-size: clamp(1.85rem, 4.4vw, 4.1rem);
+  font-weight: 400; letter-spacing: -0.012em; line-height: 0.88;
+  max-width: 18ch;          /* two lines — `balance` used to force three */
+}
+
+.hero__foot {
+  grid-row: 3;              /* row 2 is the 1fr band the car lives in */
+  display: grid; justify-items: center; gap: 0.65rem; width: 100%;
+}
+
+.hero__cta {
+  display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; justify-content: center;
+  /* breathing room before the spec strip; the 3D framing reads the hero's real
+     type bands, so the car's band shrinks to match automatically */
+  margin-bottom: clamp(0.75rem, 2.2vh, 1.6rem);
+}
+
+/* Spec strip and drag cue share one row so the type bands stay short and the
+   car's band stays tall. */
+.hero__meta {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 0.6rem clamp(1.2rem, 3.5vw, 2.8rem);
+  border-top: 1px solid var(--line); padding-top: 0.65rem;
+  width: min(64rem, 100%);
+}
+@media (min-width: 900px) {
+  /* One row: a wrapped cue used to push itself past the fold. */
+  .hero__meta { flex-wrap: nowrap; justify-content: space-between; }
+  .hero__specs { flex: 1 1 auto; justify-content: flex-start; }
+}
+.hero__specs {
+  list-style: none; display: flex; flex-wrap: wrap; justify-content: center;
+  align-items: baseline; gap: 0.4rem clamp(1rem, 3vw, 2.6rem);
+}
+.hero__specs li { display: flex; align-items: baseline; gap: 0.45rem; }
+.hero__specs b {
+  font-family: var(--font-display); font-weight: 400;
+  font-size: clamp(1.15rem, 2vw, 1.6rem); letter-spacing: 0;
+}
+.hero__specs span {
+  font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+}
+
+/* ── drag cue ────────────────────────────────────────────────────── */
+/* A rotation dial rather than a text label: hairline track, sanguine arc that
+   spins, and a grip dot that drifts side to side — the two gestures the canvas
+   actually accepts. Dims itself once the visitor has dragged (.is-used). */
+.dragcue {
+  display: inline-flex; align-items: center; gap: 0.7rem;
+  padding: 0.35rem 0.9rem 0.35rem 0.4rem;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: rgba(244, 242, 238, 0.03);
+  backdrop-filter: blur(8px);
+  transition: opacity 0.6s, border-color 0.4s, transform 0.6s;
+}
+.dragcue.is-used { opacity: 0.3; transform: translateY(4px); }
+.dragcue__dial { position: relative; width: 2rem; height: 2rem; flex: 0 0 auto; }
+.dragcue__dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.dragcue__track { fill: none; stroke: var(--line); stroke-width: 2; }
+.dragcue__arc {
+  fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round;
+  stroke-dasharray: 33 99;             /* a quarter of the 2πr circumference */
+  transform-origin: 24px 24px;
+  animation: dial 2.6s linear infinite;
+}
+@keyframes dial { to { transform: rotate(360deg); } }
+.dragcue__grip {
+  position: absolute; inset: 50% auto auto 50%;
+  width: 0.32rem; height: 0.32rem; margin: -0.16rem 0 0 -0.16rem;
+  border-radius: 50%; background: var(--primary);
+  animation: grip 2.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+@keyframes grip {
+  0%, 100% { transform: translateX(-0.32rem); }
+  50%      { transform: translateX(0.32rem); }
+}
+.dragcue__label {
+  display: flex; align-items: baseline; gap: 0.4rem;
+  font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase;
+}
+.dragcue__label em { font-style: normal; color: var(--muted); letter-spacing: 0.14em; }
+
+@media (max-width: 640px) {
+  .hero { gap: 0.8rem; }
+  .hero__specs { gap: 0.4rem 1.1rem; }
+  .hero__specs b { font-size: 1.05rem; }
+}
+
+/* ── scroll beats ────────────────────────────────────────────────── */
+.beat {
+  min-height: 100vh; min-height: 100dvh;
+  padding: var(--pad);
+  display: grid; align-content: center;
+}
+.beat--left { justify-items: start; }
+/* The car sits right of centre (js/scene.js `region()`), so copy stays LEFT on
+   every beat; rhythm comes from indentation instead of side-switching. */
+.beat--right { justify-items: start; padding-left: clamp(var(--pad), 4vw, 5rem); }
+.beat > div { max-width: 32ch; }   /* wide enough that "0–100 IN 2.4 S" holds
+                                      one Anton line instead of orphaning the S */
+.beat__idx {
+  display: block; font-size: 0.7rem; letter-spacing: 0.3em; color: var(--accent);
+  margin-bottom: 0.9rem;
+}
+.beat__title {
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: clamp(2rem, 5vw, 4rem); font-weight: 400;
+  letter-spacing: -0.01em; line-height: 1; margin-bottom: 0.8rem;
+  text-wrap: balance;      /* no orphaned last word on the short stat titles */
+}
+.beat p { color: var(--muted); }
+
+/* ═══ stage 2 ═════════════════════════════════════════════════════ */
+
+/* section chrome */
+.sec__head { display: grid; gap: 0.7rem; margin-bottom: clamp(2rem, 5vw, 4rem); }
+.sec__title {
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: clamp(2.1rem, 6vw, 4.8rem); font-weight: 400;
+  letter-spacing: -0.012em; line-height: 0.96; max-width: 20ch;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Sections that must stay readable get an opaque ground; the 3D stage keeps
+   showing through hero → benefits only. */
+.solid {
+  position: relative;
+  /* Same three layers as <body>, same fixed attachment: these sections must be
+     opaque (they hide the 3D stage) without breaking the pattern's continuity. */
+  background-color: var(--bg);
+  background-image: var(--page-grid), var(--page-wash);
+  background-attachment: fixed;
+}
+.solid::before {
+  content: ""; position: absolute; inset: -14vh 0 auto 0; height: 14vh;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+  pointer-events: none;
+}
+
+/* ── variants ────────────────────────────────────────────────────── */
+.variants { padding: clamp(4rem, 12vh, 9rem) 0 clamp(4rem, 12vh, 9rem) var(--pad); }
+.variants .sec__head { padding-right: var(--pad); }
+.variants__body {
+  display: grid; gap: clamp(1.6rem, 4vw, 3rem);
+  grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+  align-items: center;
+  /* frosted panel so the copy stays readable over the rotating car */
+  background: rgba(11, 13, 18, 0.58);
+  backdrop-filter: blur(16px) saturate(120%);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem 0 0 1.25rem;
+  padding: clamp(1.2rem, 3vw, 2.2rem);
+  pointer-events: auto;
+}
+.variants__index {
+  font-size: 0.7rem; letter-spacing: 0.28em; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.variants__name {
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: clamp(1.8rem, 3.8vw, 3rem); font-weight: 400;
+  letter-spacing: -0.01em; margin: 0.5rem 0 0.4rem;
+}
+.variants__copy { color: var(--muted); max-width: 26ch; }
+.variants__stat {
+  display: inline-block; margin-top: 0.9rem; padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line); border-radius: 999px;
+  font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
+}
+.variants__nav { display: flex; gap: 0.6rem; margin-top: 1.4rem; }
+.circ {
+  width: 2.8rem; height: 2.8rem; border-radius: 50%;
+  border: 1px solid var(--line); background: transparent; color: var(--primary);
+  font: inherit; cursor: pointer; transition: border-color 0.3s, background 0.3s, transform 0.3s;
+}
+.circ:hover { border-color: var(--accent); background: rgba(244, 242, 238, 0.05); transform: translateY(-2px); }
+
+.variants__rail {
+  overflow: hidden;
+  /* swatches fade out at the right edge instead of being cut hard */
+  mask-image: linear-gradient(to right, #000 78%, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 78%, transparent);
+}
+.variants__track {
+  display: flex; gap: clamp(0.6rem, 1.6vw, 1.2rem); list-style: none;
+  will-change: transform; outline: none;
+}
+.swatch {
+  --swatch: var(--accent);
+  display: grid; gap: 0.7rem; justify-items: center; cursor: pointer;
+  background: none; border: 0; color: var(--muted); font: inherit; padding: 0.4rem;
+}
+.swatch i {
+  width: clamp(3.4rem, 7vw, 5rem); aspect-ratio: 1; border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 -0.6rem 1.2rem rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s;
+}
+.swatch span { font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase; }
+.swatch:hover i { transform: translateY(-4px) scale(1.04); }
+.swatch.is-active i {
+  transform: scale(1.1);
+  box-shadow: inset 0 -0.6rem 1.2rem rgba(0, 0, 0, 0.45), 0 0 0 2px var(--primary);
+}
+.swatch.is-active span { color: var(--primary); }
+
+/* ── benefits: CSS-sticky stage, GSAP scrubs the panels ──────────── */
+.benefits { height: 460vh; position: relative; }
+.benefits__stage {
+  position: sticky; top: 0; height: 100vh; height: 100dvh;
+  display: grid; align-content: center; padding: var(--pad);
+}
+/* scrim under the copy side so body text stays readable over the car */
+.benefits__stage::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(to right, rgba(9, 11, 15, 0.84) 0%, rgba(9, 11, 15, 0.48) 34%, transparent 62%);
+}
+.benefits__count {
+  position: absolute; top: 6vh; left: var(--pad); line-height: 1;
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 15vw, 11rem); font-weight: 400; letter-spacing: -0.01em;
+  color: transparent; -webkit-text-stroke: 1px rgba(244, 242, 238, 0.14);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.benefit {
+  grid-area: 1 / 1; max-width: 32ch; margin-right: auto;  /* left: the car is right */
+  display: grid; gap: 0.9rem; justify-items: start;
+  text-shadow: 0 2px 18px rgba(9, 11, 15, 0.88);
+}
+.benefit__icon { font-size: 1.6rem; color: var(--accent); }
+.benefit__title {
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: clamp(1.8rem, 4vw, 3.2rem); font-weight: 400;
+  letter-spacing: -0.01em; line-height: 1;
+}
+.benefit p { color: var(--muted); }
+.benefit ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.benefit li {
+  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 0.3rem 0.6rem; border: 1px solid var(--line); border-radius: 999px;
+}
+/* reduced-motion fallback: plain stacked list, no sticky choreography */
+.benefits.is-static { height: auto; }
+.benefits.is-static .benefits__stage {
+  position: static; height: auto; gap: 3rem; padding-block: clamp(3rem, 8vh, 6rem);
+}
+.benefits.is-static .benefit { grid-area: auto; }
+.benefits.is-static .benefits__count { display: none; }
+
+/* ── drive-by (road) ─────────────────────────────────────────────── */
+/* Tall section, sticky stage: the 3D car crosses the viewport on the shared
+   canvas while this copy holds still. The road itself is a 3D plane in
+   js/scene.js — only the type lives here. */
+.road { height: 320vh; position: relative; }
+.road__stage {
+  position: sticky; top: 0; height: 100vh; height: 100dvh;
+  padding: max(6rem, calc(var(--pad) * 2.6)) var(--pad) var(--pad);
+  display: grid; grid-template-rows: auto 1fr auto;
+}
+.road__head { max-width: 26ch; }
+/* Smaller than other section titles: the car drives THROUGH this band, so the
+   type has to end higher up. */
+.road .sec__title { font-size: clamp(1.8rem, 4.2vw, 3.4rem); max-width: 20ch; }
+.road__meta {
+  display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
+  gap: 1.5rem;
+}
+.road__meta p { color: var(--muted); max-width: 34ch; }
+.road__gauge { display: grid; gap: 0.55rem; justify-items: end; min-width: 12rem; }
+.road__gaugeBar {
+  display: block; width: min(18rem, 40vw); height: 2px; background: var(--line);
+  position: relative; overflow: hidden;
+}
+.road__gaugeBar i {
+  position: absolute; inset: 0; background: var(--accent);
+  transform: scaleX(var(--run, 0)); transform-origin: left;
+}
+.road__gaugeLabel {
+  font-family: var(--font-display); font-size: 1.4rem; letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 860px) {
+  .road { height: 260vh; }
+  .road__meta { flex-direction: column; align-items: start; }
+  .road__gauge { justify-items: start; }
+}
+
+/* ── proof ───────────────────────────────────────────────────────── */
+.proof { padding: clamp(4rem, 12vh, 9rem) var(--pad); }
+.proof__grid {
+  display: grid; gap: clamp(1rem, 2.4vw, 2rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+.proof__card { margin: 0; display: grid; gap: 0.9rem; }
+.proof__media {
+  position: relative; aspect-ratio: 16 / 11; overflow: hidden; border-radius: 0.9rem;
+  /* The stills carry alpha, so the page pattern shows through this tint. */
+  background: rgba(244, 242, 238, 0.03); border: 1px solid var(--line);
+}
+.proof__media img, .proof__media video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.proof__media video { opacity: 0; transition: opacity 0.6s; }
+.proof__card.has-video video { opacity: 1; }              /* real clip took over */
+.proof__card.has-no-video video { display: none; }        /* file missing → keep loop */
+.proof__card figcaption { display: grid; gap: 0.25rem; }
+.proof__card strong {
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: 1.2rem; font-weight: 400; letter-spacing: 0.01em;
+}
+.proof__card span {
+  font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+
+/* ── range grid ──────────────────────────────────────────────────── */
+.range { padding: clamp(4rem, 12vh, 9rem) var(--pad); }
+.range__grid {
+  list-style: none; display: grid; gap: clamp(1rem, 2.4vw, 2rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.range__card {
+  position: relative; overflow: hidden; border-radius: 0.9rem;
+  border: 1px solid var(--line); background: rgba(244, 242, 238, 0.03);
+}
+.range__card img {
+  display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s;
+}
+.range__card:hover img { transform: scale(1.06); filter: brightness(1.08); }
+.range__meta {
+  position: absolute; inset: auto 0 0 0; padding: 1rem;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 0.8rem;
+  background: linear-gradient(to top, rgba(9, 11, 15, 0.92), transparent);
+}
+.range__meta h3 {
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: 1.1rem; font-weight: 400; letter-spacing: 0.01em;
+}
+.range__meta span {
+  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+
+/* ── FAQ ─────────────────────────────────────────────────────────── */
+.faq { padding: clamp(4rem, 12vh, 9rem) var(--pad); }
+.faq__list { border-top: 1px solid var(--line); max-width: 56rem; }
+.faq__item { border-bottom: 1px solid var(--line); }
+.faq__btn {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: 1.2rem; padding: clamp(1rem, 2.4vw, 1.5rem) 0;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left;
+  cursor: pointer; font-size: clamp(1.05rem, 1.9vw, 1.35rem); font-weight: 500;
+  letter-spacing: -0.005em; transition: color 0.3s;
+}
+.faq__btn:hover { color: var(--accent); }
+.faq__btn i {
+  position: relative; flex: 0 0 auto; width: 0.9rem; height: 0.9rem;
+}
+.faq__btn i::before, .faq__btn i::after {
+  content: ""; position: absolute; inset: 50% 0 auto 0; height: 1px;
+  background: currentColor; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.faq__btn i::after { transform: rotate(90deg); }
+.faq__item.is-open .faq__btn i::after { transform: rotate(0deg); }
+.faq__panel { overflow: hidden; }
+.faq__panel p { color: var(--muted); max-width: 62ch; padding-bottom: 1.4rem; }
+
+/* ── allocation ──────────────────────────────────────────────────── */
+/* Three stacked bands: headline block, availability bar, then steps + form.
+   The old two-column "intro vs card" split buried the process; the numbered
+   steps now carry it and the form is just the last step made actionable. */
+.cta {
+  padding: clamp(4rem, 13vh, 9rem) var(--pad) clamp(3rem, 8vh, 5rem);
+  display: grid; gap: clamp(2rem, 5vh, 3.5rem);
+}
+.alloc__head { max-width: 46rem; display: grid; gap: 0.7rem; }
+.cta__title {
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: clamp(2.6rem, 8vw, 6.2rem); font-weight: 400;
+  letter-spacing: -0.012em; line-height: 0.9;
+}
+.alloc__lead { color: var(--muted); max-width: 46ch; }
+
+/* availability bar: meter left, hard facts right, one hairline rule */
+.alloc__bar {
+  display: grid; gap: clamp(1.2rem, 4vw, 3rem);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding-top: 1.2rem; border-top: 1px solid var(--line);
+}
+.alloc__meter { display: grid; gap: 0.7rem; max-width: 34rem; }
+.alloc__meterHead {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 0.9rem;
+  font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted);
+}
+.alloc__meterHead b {
+  font-family: var(--font-display); font-weight: 400; color: var(--primary);
+  font-size: 1.5rem; letter-spacing: 0.01em; margin-right: 0.1rem;
+}
+.alloc__meterHead i { font-style: normal; margin-left: auto; color: var(--accent); }
+.alloc__meterTrack {
+  display: block; height: 3px; border-radius: 999px; background: var(--line);
+  position: relative; overflow: hidden;
+}
+.alloc__meterTrack i {
+  position: absolute; inset: 0; border-radius: inherit; background: var(--accent);
+  transform: scaleX(var(--fill, 0)); transform-origin: left;
+}
+.alloc__facts { display: flex; gap: clamp(1.2rem, 3vw, 2.6rem); }
+.alloc__facts dt {
+  font-size: 0.64rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.25rem;
+}
+.alloc__facts dd {
+  font-family: var(--font-display); font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 400; letter-spacing: 0; font-variant-numeric: tabular-nums;
+}
+
+/* steps + form */
+.alloc__grid {
+  display: grid; gap: clamp(1.5rem, 4vw, 3.5rem);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: start;
+}
+.alloc__steps { list-style: none; display: grid; gap: 0; counter-reset: step; }
+.alloc__steps li {
+  display: grid; grid-template-columns: 3.5rem 1fr; gap: 0.2rem 1rem;
+  padding: 1.15rem 0; border-top: 1px solid var(--line);
+}
+.alloc__steps li:last-child { border-bottom: 1px solid var(--line); }
+.alloc__step {
+  grid-row: span 2; font-family: var(--font-display); font-weight: 400;
+  font-size: 1.5rem; color: var(--accent); letter-spacing: 0.01em;
+}
+.alloc__steps h3 {
+  font-family: var(--font-display); text-transform: uppercase; font-weight: 400;
+  font-size: clamp(1.1rem, 1.9vw, 1.5rem); letter-spacing: 0.01em;
+}
+.alloc__steps p { color: var(--muted); max-width: 42ch; }
+
+.alloc__form {
+  display: grid; gap: 1rem;
+  padding: clamp(1.3rem, 3vw, 2rem);
+  border: 1px solid var(--line); border-radius: 1.1rem;
+  background: rgba(244, 242, 238, 0.03);
+  backdrop-filter: blur(10px);
+}
+.alloc__formTitle {
+  font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted);
+  font-weight: 600;
+}
+.field { display: grid; gap: 0.45rem; }
+.field > span {
+  font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+}
+.field input[type="email"], .field select {
+  width: 100%; height: 3rem; padding: 0 1rem; border-radius: 0.7rem;
+  border: 1px solid var(--line); background: rgba(9, 11, 15, 0.6);
+  color: var(--primary); font: inherit; outline: none;
+  transition: border-color 0.3s;
+  appearance: none;
+}
+.field select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+                    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: right 1.1rem center, right 0.85rem center;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.field input:focus-visible, .field select:focus-visible { border-color: var(--accent); }
+
+.field--check {
+  grid-template-columns: auto 1fr; align-items: start; gap: 0.65rem;
+  font-size: 0.78rem; color: var(--muted); line-height: 1.4;
+}
+.field--check input {
+  width: 1.05rem; height: 1.05rem; margin-top: 0.15rem;
+  accent-color: var(--accent);
+}
+.field--check > span { font-size: inherit; letter-spacing: 0; text-transform: none; }
+
+.alloc__status {
+  font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--muted); min-height: 1.2em;
+}
+.alloc__status[data-state="ok"] { color: var(--accent); }
+
+@media (max-width: 900px) {
+  .alloc__bar { grid-template-columns: 1fr; align-items: start; }
+  .alloc__grid { grid-template-columns: 1fr; }
+  .alloc__facts { flex-wrap: wrap; }
+}
+
+/* ── footer ──────────────────────────────────────────────────────── */
+/* Its own landmark now (it used to live inside the allocation section):
+   brand + three link columns, an oversized outline wordmark as the graphic
+   beat, then the legal line. Carries the page's sanguine glow. */
+.footer {
+  position: relative; z-index: 10;
+  padding: clamp(3rem, 8vh, 5rem) var(--pad) clamp(1.2rem, 3vh, 2rem);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(120% 180% at 50% 128%, rgba(193, 39, 45, 0.26), transparent 62%),
+    var(--page-grid), var(--page-wash);
+  background-attachment: scroll, fixed, fixed;
+  border-top: 1px solid var(--line);
+}
+.footer__top {
+  display: grid; gap: clamp(2rem, 5vw, 4rem);
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+}
+.footer__brand { display: grid; gap: 0.9rem; max-width: 30ch; }
+.footer__logo {
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: 1.5rem; letter-spacing: 0.01em;
+  display: inline-flex; align-items: flex-start; gap: 0.15em;
+}
+.footer__logo i { font-style: normal; font-size: 0.5em; color: var(--accent); }
+.footer__brand p { color: var(--muted); font-size: 0.92rem; }
+.footer__social { list-style: none; display: flex; gap: 1.1rem; }
+.footer__social a {
+  font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--muted); border-bottom: 1px solid transparent; padding-bottom: 0.15rem;
+  transition: color 0.3s, border-color 0.3s;
+}
+.footer__social a:hover { color: var(--primary); border-bottom-color: var(--accent); }
+
+.footer__cols {
+  display: grid; gap: clamp(1.5rem, 4vw, 3rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.footer__cols h3 {
+  font-size: 0.66rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--accent); font-weight: 600; margin-bottom: 0.9rem;
+}
+.footer__cols ul { list-style: none; display: grid; gap: 0.55rem; }
+.footer__cols a { font-size: 0.88rem; color: var(--muted); transition: color 0.3s; }
+.footer__cols a:hover { color: var(--primary); }
+
+.footer__wordmark {
+  display: block; margin: clamp(2.5rem, 8vh, 5rem) 0 clamp(1rem, 3vh, 2rem);
+  font-family: var(--font-display); text-transform: uppercase;
+  font-size: clamp(4rem, 17vw, 15rem); line-height: 0.8; letter-spacing: -0.01em;
+  color: transparent; -webkit-text-stroke: 1px rgba(244, 242, 238, 0.2);
+  text-align: center; user-select: none;
+  transition: -webkit-text-stroke-color 0.6s;
+}
+.footer__wordmark:hover { -webkit-text-stroke-color: rgba(193, 39, 45, 0.55); }
+
+.footer__bottom {
+  display: flex; flex-wrap: wrap; gap: 0.6rem clamp(1rem, 4vw, 3rem);
+  justify-content: space-between; align-items: baseline;
+  padding-top: 1.1rem; border-top: 1px solid var(--line);
+  font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted);
+}
+
+@media (max-width: 860px) {
+  .footer__top { grid-template-columns: 1fr; }
+  .footer__cols { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+}
+
+/* ── nav actions + sound toggle ──────────────────────────────────── */
+.nav__actions { display: flex; align-items: center; gap: 0.7rem; }
+.btn--full { width: 100%; }
+.sound {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer;
+  font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase;
+}
+.sound i {
+  width: 0.5rem; height: 0.5rem; border-radius: 50%;
+  background: currentColor; transition: background 0.3s, box-shadow 0.3s;
+}
+.sound[data-on="true"] { color: var(--accent); }
+.sound[data-on="true"] i { box-shadow: 0 0 0 4px rgba(193, 39, 45, 0.24); }
+@media (max-width: 560px) { .sound span { display: none; } }
+
+/* ── responsive ──────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .variants__body { grid-template-columns: 1fr; border-radius: 1.25rem; }
+  .variants { padding-right: var(--pad); }
+  .beat--right { padding-left: var(--pad); }
+  .benefit { margin-left: 0; max-width: none; }
+  .benefits { height: 400vh; }
+  .benefits__count { top: 14vh; }
+}
+@media (max-width: 640px) {
+  .benefits { height: 340vh; }
+  .beat--right { justify-items: start; text-align: left; }
+}
+
+/* ── accessibility: honour reduced motion ────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .dragcue__arc, .dragcue__grip { animation: none; }
+}
